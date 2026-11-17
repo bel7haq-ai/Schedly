@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "648591169472",
+    "project_id": "studytasks-75b78",
+    "storage_bucket": "studytasks-75b78.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:648591169472:android:d1cb4489b5f9f74ea15a25",
+        "android_client_info": {
+          "package_name": "com.example.studytasks"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9XpfadS-o-TYKJ_4aPv115ziZR3LELWs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
