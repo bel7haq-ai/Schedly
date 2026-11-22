@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "631761330273",
+    "project_id": "schedly-ddc91",
+    "storage_bucket": "schedly-ddc91.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:631761330273:android:a59f4866ea759adbee4a20",
+        "android_client_info": {
+          "package_name": "com.example.schedly"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTVhGeMYRrrhXjEYcqzq0GYVG9uhErMP4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
