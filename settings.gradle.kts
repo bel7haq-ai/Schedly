@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "StudyTasks"
+rootProject.name = "Schedly"
 include(":app")
  
