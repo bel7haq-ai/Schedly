@@ -31,9 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.schedly.ui.theme.*
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.UserProfileChangeRequest
 
 @Composable
 fun LoginScreen(onLoginSuccess: () -> Unit) {
+    val auth = FirebaseAuth.getInstance()
+
     var isSignUp by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -100,7 +104,35 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
             }
 
             Button(
-                onClick = { },
+                onClick = {
+                    error = ""
+                    loading = true
+                    if (isSignUp) {
+                        auth.createUserWithEmailAndPassword(email.trim(), password)
+                            .addOnCompleteListener { task ->
+                                if (task.isSuccessful) {
+                                    val profile = UserProfileChangeRequest.Builder()
+                                        .setDisplayName(name.trim())
+                                        .build()
+                                    auth.currentUser?.updateProfile(profile)
+                                        ?.addOnCompleteListener { onLoginSuccess() }
+                                } else {
+                                    loading = false
+                                    error = task.exception?.message ?: "Sign up failed"
+                                }
+                            }
+                    } else {
+                        auth.signInWithEmailAndPassword(email.trim(), password)
+                            .addOnCompleteListener { task ->
+                                if (task.isSuccessful) {
+                                    onLoginSuccess()
+                                } else {
+                                    loading = false
+                                    error = task.exception?.message ?: "Sign in failed"
+                                }
+                            }
+                    }
+                },
                 enabled = canSubmit,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(50),
