@@ -1,5 +1,6 @@
 package com.example.schedly
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,14 +29,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.schedly.ui.theme.*
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.firestore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTaskScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val db = Firebase.firestore
+    val user = FirebaseAuth.getInstance().currentUser
+
     var title by remember { mutableStateOf("") }
     var course by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -90,14 +99,14 @@ fun AddTaskScreen(onBack: () -> Unit) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceBetween,verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Due Date:", color = TextDark, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (dueDate.isEmpty()) "Pick a date" else dueDate,
                     color = TextDark,
-                    fontSize = 14.sp,modifier = Modifier
+                    fontSize = 14.sp,
+                    modifier = Modifier
                         .background(Color.White, RoundedCornerShape(50))
                         .padding(horizontal = 16.dp, vertical = 9.dp)
                 )
@@ -130,6 +139,24 @@ fun AddTaskScreen(onBack: () -> Unit) {
                     titleError = title.isBlank()
                     courseError = course.isBlank()
                     dateError = dueDate.isEmpty()
+
+                    if (!titleError && !courseError && !dateError) {
+                        db.collection("tasks").add(
+                            hashMapOf(
+                                "title" to title.trim(),
+                                "course" to course.trim(),
+                                "description" to description.trim(),
+                                "dueDate" to dueDate,
+                                "priority" to priority,
+                                "status" to status,
+                                "ownerId" to user?.uid
+                            )
+                        ).addOnFailureListener {
+                            Toast.makeText(context, "Failed to save. Try again.", Toast.LENGTH_SHORT).show()
+                        }
+                        Toast.makeText(context, "Task added", Toast.LENGTH_SHORT).show()
+                        onBack()
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(50),
