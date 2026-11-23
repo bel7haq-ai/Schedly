@@ -1,5 +1,6 @@
 package com.example.schedly
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,7 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.schedly.ui.theme.*
+import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.dataObjects
+import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.flow.catch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -43,14 +51,25 @@ fun HomeScreen(
     onSignOut: () -> Unit
 ) {
     val auth = FirebaseAuth.getInstance()
+    val db = Firebase.firestore
     val user = auth.currentUser
     val userName = user?.displayName?.takeIf { it.isNotBlank() } ?: "there"
 
-    val nextTask: Task? = null
-    val completed = 0
-    val inProgress = 0
-    val notStarted = 0
-    val highPriority = 0
+    val tasks by remember(user?.uid) {
+        db.collection("tasks")
+            .whereEqualTo("ownerId", user?.uid)
+            .dataObjects<Task>()
+            .catch { e ->
+                Log.w("Schedly", "Reading tasks failed", e)
+                emit(emptyList())
+            }
+    }.collectAsState(initial = emptyList())
+
+    val nextTask = tasks.filter { it.status != "Completed" }.minByOrNull { it.dueDate }
+    val completed = tasks.count { it.status == "Completed" }
+    val inProgress = tasks.count { it.status == "In Progress" }
+    val notStarted = tasks.count { it.status == "Not Started" }
+    val highPriority = tasks.count { it.priority == "High" && it.status != "Completed" }
 
     val calendar = Calendar.getInstance(Locale.US)
     val monthTitle = SimpleDateFormat("MMMM yyyy", Locale.US).format(calendar.time)
