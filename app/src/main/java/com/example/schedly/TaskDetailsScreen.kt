@@ -49,6 +49,7 @@ import com.google.firebase.firestore.firestore
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
+
     val context = LocalContext.current
     val taskRef = Firebase.firestore.collection("tasks").document(taskId)
 
@@ -60,13 +61,18 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
     var status by remember { mutableStateOf("Not Started") }
 
     var loading by remember { mutableStateOf(true) }
+    var updating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+
     var titleError by remember { mutableStateOf(false) }
     var courseError by remember { mutableStateOf(false) }
+
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val datePickerState = rememberDatePickerState()
 
+    // Load Task Data
     LaunchedEffect(taskId) {
         taskRef.get()
             .addOnSuccessListener { doc ->
@@ -85,6 +91,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
             }
             .addOnFailureListener {
                 loading = false
+
                 Toast.makeText(
                     context,
                     "Could not load task",
@@ -112,6 +119,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
     }
 
     Scaffold { padding ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -121,11 +129,15 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+
             ScreenHeader("Task Detail", onBack)
 
             if (loading) {
+
                 CenterMessage("Loading...")
+
             } else {
+
                 RoundTextField(
                     title,
                     {
@@ -204,10 +216,14 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 // Update Task Button
                 Button(
                     onClick = {
+
                         titleError = title.isBlank()
                         courseError = course.isBlank()
 
-                        if (!titleError && !courseError) {
+                        if (!titleError && !courseError && !updating) {
+
+                            updating = true
+
                             taskRef.update(
                                 mapOf(
                                     "title" to title.trim(),
@@ -218,6 +234,9 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                                     "status" to status
                                 )
                             ).addOnSuccessListener {
+
+                                updating = false
+
                                 Toast.makeText(
                                     context,
                                     "Task updated successfully",
@@ -225,7 +244,11 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                                 ).show()
 
                                 onBack()
+
                             }.addOnFailureListener {
+
+                                updating = false
+
                                 Toast.makeText(
                                     context,
                                     "Failed to update. Try again.",
@@ -237,12 +260,13 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(16.dp),
+                    enabled = !updating && !deleting,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Primary
                     )
                 ) {
                     Text(
-                        "Update Task",
+                        if (updating) "Updating..." else "Update Task",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -254,6 +278,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(15.dp),
+                    enabled = !updating && !deleting,
                     border = BorderStroke(1.5.dp, ErrorRed),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = Color.White,
@@ -272,17 +297,20 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
 
     // Date Picker Dialog
     if (showDatePicker) {
+
         DatePickerDialog(
             onDismissRequest = {
                 showDatePicker = false
             },
             confirmButton = {
                 TextButton(onClick = {
+
                     datePickerState.selectedDateMillis?.let {
                         dueDate = formatDate(it)
                     }
 
                     showDatePicker = false
+
                 }) {
                     Text("OK", color = Primary)
                 }
@@ -308,9 +336,12 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
 
     // Delete Confirmation Dialog
     if (showDeleteDialog) {
+
         AlertDialog(
             onDismissRequest = {
-                showDeleteDialog = false
+                if (!deleting) {
+                    showDeleteDialog = false
+                }
             },
             title = {
                 Text("Delete this task?")
@@ -321,34 +352,56 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    taskRef.delete()
-                        .addOnSuccessListener {
-                            showDeleteDialog = false
 
-                            Toast.makeText(
-                                context,
-                                "Task deleted successfully",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                TextButton(
+                    enabled = !deleting && !updating,
+                    onClick = {
 
-                            onBack()
+                        if (!deleting) {
+
+                            deleting = true
+
+                            taskRef.delete()
+                                .addOnSuccessListener {
+
+                                    deleting = false
+                                    showDeleteDialog = false
+
+                                    Toast.makeText(
+                                        context,
+                                        "Task deleted successfully",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    onBack()
+
+                                }
+                                .addOnFailureListener {
+
+                                    deleting = false
+
+                                    Toast.makeText(
+                                        context,
+                                        "Failed to delete. Try again.",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                         }
-                        .addOnFailureListener {
-                            Toast.makeText(
-                                context,
-                                "Failed to delete. Try again.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                }) {
-                    Text("Delete", color = ErrorRed)
+                    }
+                ) {
+                    Text(
+                        if (deleting) "Deleting..." else "Delete",
+                        color = ErrorRed
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showDeleteDialog = false
-                }) {
+                TextButton(
+                    enabled = !deleting,
+                    onClick = {
+                        showDeleteDialog = false
+                    }
+                ) {
                     Text("Cancel", color = TextGray)
                 }
             }
