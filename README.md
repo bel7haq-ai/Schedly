@@ -46,8 +46,9 @@ To run the project locally:
 
 ## 👥 Project Team
 
--Layan Mansour Alharbi 
--Sama Alhomoud
+- Layan Mansour Alharbi
+- Sama Alhomoud
+- 
 
 
 ## Project Status
