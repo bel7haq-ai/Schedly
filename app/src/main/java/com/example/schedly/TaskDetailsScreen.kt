@@ -64,12 +64,14 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
     var courseError by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+
     val datePickerState = rememberDatePickerState()
 
     LaunchedEffect(taskId) {
         taskRef.get()
             .addOnSuccessListener { doc ->
                 val task = doc.toObject(Task::class.java)
+
                 if (task != null) {
                     title = task.title
                     course = task.course
@@ -78,11 +80,16 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                     priority = task.priority
                     status = task.status
                 }
+
                 loading = false
             }
             .addOnFailureListener {
                 loading = false
-                Toast.makeText(context, "Could not load task", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    "Could not load task",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
     }
 
@@ -91,11 +98,13 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
         "In Progress" -> InProgressBg
         else -> NotStartedBg
     }
+
     val statusFg = when (status) {
         "Completed" -> CompletedText
         "In Progress" -> InProgressText
         else -> NotStartedText
     }
+
     val priorityBg = when (priority) {
         "High" -> HighBg
         "Low" -> CompletedBg
@@ -117,10 +126,16 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
             if (loading) {
                 CenterMessage("Loading...")
             } else {
-                RoundTextField(title, {
-                    title = it
-                    titleError = false
-                }, "Task Name *", isError = titleError)
+                RoundTextField(
+                    title,
+                    {
+                        title = it
+                        titleError = false
+                    },
+                    "Task Name *",
+                    isError = titleError
+                )
+
                 if (titleError) {
                     ErrorText("Task name is required")
                 }
@@ -132,7 +147,9 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         Modifier.width(180.dp),
                         statusBg,
                         statusFg
-                    ) { status = it }
+                    ) {
+                        status = it
+                    }
                 }
 
                 DetailRow("Priority:") {
@@ -142,7 +159,9 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         Modifier.width(180.dp),
                         priorityBg,
                         priorityColor(priority)
-                    ) { priority = it }
+                    ) {
+                        priority = it
+                    }
                 }
 
                 DetailRow("Due Date:") {
@@ -151,24 +170,38 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         modifier = Modifier.width(180.dp),
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, BorderGray),
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White)
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.White
+                        )
                     ) {
                         Text(dueDate, color = TextDark)
                     }
                 }
 
-                RoundTextField(course, {
-                    course = it
-                    courseError = false
-                }, "Course *", isError = courseError)
+                RoundTextField(
+                    course,
+                    {
+                        course = it
+                        courseError = false
+                    },
+                    "Course *",
+                    isError = courseError
+                )
+
                 if (courseError) {
                     ErrorText("Course is required")
                 }
 
-                RoundTextField(description, { description = it }, "Description", singleLine = false)
+                RoundTextField(
+                    description,
+                    { description = it },
+                    "Description",
+                    singleLine = false
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // Update Task Button
                 Button(
                     onClick = {
                         titleError = title.isBlank()
@@ -184,25 +217,41 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                                     "priority" to priority,
                                     "status" to status
                                 )
-                            ).addOnFailureListener {
-                                Toast.makeText(context, "Failed to update. Try again.", Toast.LENGTH_SHORT).show()
+                            ).addOnSuccessListener {
+                                Toast.makeText(
+                                    context,
+                                    "Task updated successfully",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
+                                onBack()
+                            }.addOnFailureListener {
+                                Toast.makeText(
+                                    context,
+                                    "Failed to update. Try again.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
-                            Toast.makeText(context, "Task updated", Toast.LENGTH_SHORT).show()
-                            onBack()
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Primary
+                    )
                 ) {
-                    Text("Update Task", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Update Task",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
+                // Delete Task Button
                 OutlinedButton(
                     onClick = { showDeleteDialog = true },
                     modifier = Modifier.fillMaxWidth(),
-
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(15.dp),
                     border = BorderStroke(1.5.dp, ErrorRed),
@@ -211,25 +260,37 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         contentColor = ErrorRed
                     )
                 ) {
-                    Text("Delete Task", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Delete Task",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
     }
 
+    // Date Picker Dialog
     if (showDatePicker) {
         DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
+            onDismissRequest = {
+                showDatePicker = false
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { dueDate = formatDate(it) }
+                    datePickerState.selectedDateMillis?.let {
+                        dueDate = formatDate(it)
+                    }
+
                     showDatePicker = false
                 }) {
                     Text("OK", color = Primary)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(onClick = {
+                    showDatePicker = false
+                }) {
                     Text("Cancel", color = TextGray)
                 }
             }
@@ -245,25 +306,49 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
         }
     }
 
+    // Delete Confirmation Dialog
     if (showDeleteDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete this task?") },
-            text = { Text("\"$title\" will be removed from the database. This can't be undone.") },
+            onDismissRequest = {
+                showDeleteDialog = false
+            },
+            title = {
+                Text("Delete this task?")
+            },
+            text = {
+                Text(
+                    "\"$title\" will be removed from the database. This can't be undone."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    showDeleteDialog = false
-                    taskRef.delete().addOnFailureListener {
-                        Toast.makeText(context, "Failed to delete. Try again.", Toast.LENGTH_SHORT).show()
-                    }
-                    Toast.makeText(context, "Task deleted", Toast.LENGTH_SHORT).show()
-                    onBack()
+                    taskRef.delete()
+                        .addOnSuccessListener {
+                            showDeleteDialog = false
+
+                            Toast.makeText(
+                                context,
+                                "Task deleted successfully",
+                                Toast.LENGTH_SHORT
+                            ).show()
+
+                            onBack()
+                        }
+                        .addOnFailureListener {
+                            Toast.makeText(
+                                context,
+                                "Failed to delete. Try again.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                 }) {
                     Text("Delete", color = ErrorRed)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                }) {
                     Text("Cancel", color = TextGray)
                 }
             }
@@ -272,13 +357,22 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun DetailRow(label: String, content: @Composable () -> Unit) {
+fun DetailRow(
+    label: String,
+    content: @Composable () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color(0xFF3A463E), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            label,
+            color = Color(0xFF3A463E),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
         content()
     }
 }
