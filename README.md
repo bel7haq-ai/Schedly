@@ -48,7 +48,7 @@ To run the project locally:
 
 - Layan Mansour Alharbi
 - Sama Alhomoud
-- 
+- Layan althunyyan
 
 
 ## Project Status
