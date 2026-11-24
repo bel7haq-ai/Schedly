@@ -1,4 +1,3 @@
-
 package com.example.schedly
 
 import android.widget.Toast
@@ -61,6 +60,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
     var status by remember { mutableStateOf("Not Started") }
 
     var loading by remember { mutableStateOf(true) }
+    var taskNotFound by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
 
@@ -74,27 +74,45 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
 
     // Load Task Data
     LaunchedEffect(taskId) {
+        loading = true
+        taskNotFound = false
+
         taskRef.get()
             .addOnSuccessListener { doc ->
-                val task = doc.toObject(Task::class.java)
 
-                if (task != null) {
-                    title = task.title
-                    course = task.course
-                    description = task.description
-                    dueDate = task.dueDate
-                    priority = task.priority
-                    status = task.status
+                if (doc.exists()) {
+                    val task = doc.toObject(Task::class.java)
+
+                    if (task != null) {
+                        title = task.title
+                        course = task.course
+                        description = task.description
+                        dueDate = task.dueDate
+                        priority = task.priority
+                        status = task.status
+                    } else {
+                        taskNotFound = true
+                    }
+
+                } else {
+                    taskNotFound = true
                 }
 
                 loading = false
             }
-            .addOnFailureListener {
+            .addOnFailureListener { e ->
                 loading = false
+                taskNotFound = true
+
+                android.util.Log.e(
+                    "Schedly",
+                    "Failed to load task",
+                    e
+                )
 
                 Toast.makeText(
                     context,
-                    "Could not load task",
+                    "Could not load task. Please try again.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -133,11 +151,12 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
             ScreenHeader("Task Detail", onBack)
 
             if (loading) {
-
                 CenterMessage("Loading...")
 
-            } else {
+            } else if (taskNotFound) {
+                CenterMessage("Task not found or could not be loaded.")
 
+            } else {
                 RoundTextField(
                     title,
                     {
