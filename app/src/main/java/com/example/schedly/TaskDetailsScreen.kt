@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -62,6 +63,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
     var titleError by remember { mutableStateOf(false) }
     var courseError by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
 
     LaunchedEffect(taskId) {
@@ -196,6 +198,21 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 ) {
                     Text("Update Task", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
+
+                OutlinedButton(
+                    onClick = { showDeleteDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(15.dp),
+                    border = BorderStroke(1.5.dp, ErrorRed),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White,
+                        contentColor = ErrorRed
+                    )
+                ) {
+                    Text("Delete Task", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -226,6 +243,31 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 )
             )
         }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete this task?") },
+            text = { Text("\"$title\" will be removed from the database. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    taskRef.delete().addOnFailureListener {
+                        Toast.makeText(context, "Failed to delete. Try again.", Toast.LENGTH_SHORT).show()
+                    }
+                    Toast.makeText(context, "Task deleted", Toast.LENGTH_SHORT).show()
+                    onBack()
+                }) {
+                    Text("Delete", color = ErrorRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Cancel", color = TextGray)
+                }
+            }
+        )
     }
 }
 
