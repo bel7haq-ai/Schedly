@@ -54,6 +54,7 @@ fun AddTaskScreen(onBack: () -> Unit) {
     var titleError by remember { mutableStateOf(false) }
     var courseError by remember { mutableStateOf(false) }
     var dateError by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
 
     val datePickerState = rememberDatePickerState()
     val dueDate = datePickerState.selectedDateMillis?.let { formatDate(it) } ?: ""
@@ -140,30 +141,72 @@ fun AddTaskScreen(onBack: () -> Unit) {
                     courseError = course.isBlank()
                     dateError = dueDate.isEmpty()
 
-                    if (!titleError && !courseError && !dateError) {
-                        db.collection("tasks").add(
-                            hashMapOf(
-                                "title" to title.trim(),
-                                "course" to course.trim(),
-                                "description" to description.trim(),
-                                "dueDate" to dueDate,
-                                "priority" to priority,
-                                "status" to status,
-                                "ownerId" to user?.uid
-                            )
-                        ).addOnFailureListener {
-                            Toast.makeText(context, "Failed to save. Try again.", Toast.LENGTH_SHORT).show()
-                        }
-                        Toast.makeText(context, "Task added", Toast.LENGTH_SHORT).show()
-                        onBack()
+                    if (user == null) {
+                        Toast.makeText(
+                            context,
+                            "Please sign in before adding a task.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        return@Button
+                    }
+
+                    if (!titleError && !courseError && !dateError && !isSaving) {
+
+                        isSaving = true
+
+                        val task = hashMapOf(
+                            "title" to title.trim(),
+                            "course" to course.trim(),
+                            "description" to description.trim(),
+                            "dueDate" to dueDate,
+                            "priority" to priority,
+                            "status" to status,
+                            "ownerId" to user.uid
+                        )
+
+                        db.collection("tasks")
+                            .add(task)
+                            .addOnSuccessListener {
+                                isSaving = false
+
+                                Toast.makeText(
+                                    context,
+                                    "Task added successfully!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
+                                onBack()
+                            }
+                            .addOnFailureListener { e ->
+                                isSaving = false
+
+                                Toast.makeText(
+                                    context,
+                                    "Failed to save task. Please try again.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+
+                                android.util.Log.e(
+                                    "Schedly",
+                                    "Failed to add task",
+                                    e
+                                )
+                            }
                     }
                 },
+                enabled = !isSaving,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(50),
                 contentPadding = PaddingValues(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Primary
+                )
             ) {
-                Text("Save Task", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (isSaving) "Saving..." else "Save Task",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
