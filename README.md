@@ -46,9 +46,9 @@ To run the project locally:
 
 ## 👥 Project Team
 
-- Layan Mansour Alharbi
-- Sama Alhomoud
-- Layan althunyyan
+- Layan Mansour Alharbi - 441204739
+- Sama Alhomoud - 441203557 (section: 5598)
+- Layan althunyyan - 412205622
 
 
 ## Project Status
