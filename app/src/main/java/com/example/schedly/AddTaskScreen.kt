@@ -1,5 +1,7 @@
+
 package com.example.schedly
 
+import android.app.TimePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,10 +39,16 @@ import com.example.schedly.ui.theme.*
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.firestore
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTaskScreen(onBack: () -> Unit) {
+
     val context = LocalContext.current
     val db = Firebase.firestore
     val user = FirebaseAuth.getInstance().currentUser
@@ -51,15 +59,41 @@ fun AddTaskScreen(onBack: () -> Unit) {
     var priority by remember { mutableStateOf("Medium") }
     var status by remember { mutableStateOf("Not Started") }
 
+    var dueTime by remember { mutableStateOf("") }
+
     var titleError by remember { mutableStateOf(false) }
     var courseError by remember { mutableStateOf(false) }
     var dateError by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
 
     val datePickerState = rememberDatePickerState()
-    val dueDate = datePickerState.selectedDateMillis?.let { formatDate(it) } ?: ""
+
+    val dueDate = datePickerState.selectedDateMillis
+        ?.let { formatDate(it) } ?: ""
+
+    val calendar = Calendar.getInstance()
+
+    val timePickerDialog = TimePickerDialog(
+        context,
+        { _, hourOfDay, minute ->
+
+            val selectedTime = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, hourOfDay)
+                set(Calendar.MINUTE, minute)
+            }
+
+            dueTime = SimpleDateFormat(
+                "hh:mm a",
+                Locale.US
+            ).format(selectedTime.time)
+        },
+        calendar.get(Calendar.HOUR_OF_DAY),
+        calendar.get(Calendar.MINUTE),
+        false
+    )
 
     Scaffold { padding ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -69,49 +103,95 @@ fun AddTaskScreen(onBack: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+
             ScreenHeader("Add New Task", onBack)
 
-            RoundTextField(title, {
-                title = it
-                titleError = false
-            }, "Task Name *", isError = titleError)
+            RoundTextField(
+                title,
+                {
+                    title = it
+                    titleError = false
+                },
+                "Task Name *",
+                isError = titleError
+            )
+
             if (titleError) {
                 ErrorText("Task name is required")
             }
 
-            RoundTextField(course, {
-                course = it
-                courseError = false
-            }, "Course *", isError = courseError)
+            RoundTextField(
+                course,
+                {
+                    course = it
+                    courseError = false
+                },
+                "Course *",
+                isError = courseError
+            )
+
             if (courseError) {
                 ErrorText("Course is required")
             }
 
-            RoundTextField(description, { description = it }, "Description", singleLine = false)
+            RoundTextField(
+                description,
+                { description = it },
+                "Description",
+                singleLine = false
+            )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DropdownPill(priority, listOf("High", "Medium", "Low"), Modifier.weight(1f)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+
+                DropdownPill(
+                    priority,
+                    listOf("High", "Medium", "Low"),
+                    Modifier.weight(1f)
+                ) {
                     priority = it
                 }
-                DropdownPill(status, listOf("Not Started", "In Progress", "Completed"), Modifier.weight(1f)) {
+
+                DropdownPill(
+                    status,
+                    listOf("Not Started", "In Progress", "Completed"),
+                    Modifier.weight(1f)
+                ) {
                     status = it
                 }
             }
 
+            // Due Date
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Due Date:", color = TextDark, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+
+                Text(
+                    "Due Date:",
+                    color = TextDark,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
                 Text(
                     if (dueDate.isEmpty()) "Pick a date" else dueDate,
                     color = TextDark,
                     fontSize = 14.sp,
                     modifier = Modifier
-                        .background(Color.White, RoundedCornerShape(50))
-                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                        .background(
+                            Color.White,
+                            RoundedCornerShape(50)
+                        )
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 9.dp
+                        )
                 )
             }
+
             if (dateError) {
                 ErrorText("Due date is required")
             }
@@ -119,8 +199,12 @@ fun AddTaskScreen(onBack: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White, RoundedCornerShape(20.dp))
+                    .background(
+                        Color.White,
+                        RoundedCornerShape(20.dp)
+                    )
             ) {
+
                 DatePicker(
                     state = datePickerState,
                     showModeToggle = false,
@@ -135,22 +219,65 @@ fun AddTaskScreen(onBack: () -> Unit) {
                 )
             }
 
+            // Due Time
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                Text(
+                    "Due Time:",
+                    color = TextDark,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Button(
+                    onClick = {
+                        timePickerDialog.show()
+                    },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = TextDark
+                    )
+                ) {
+                    Text(
+                        if (dueTime.isEmpty()) {
+                            "Pick a time"
+                        } else {
+                            dueTime
+                        }
+                    )
+                }
+            }
+
+            // Save Task
             Button(
                 onClick = {
+
                     titleError = title.isBlank()
                     courseError = course.isBlank()
                     dateError = dueDate.isEmpty()
 
                     if (user == null) {
+
                         Toast.makeText(
                             context,
                             "Please sign in before adding a task.",
                             Toast.LENGTH_SHORT
                         ).show()
+
                         return@Button
                     }
 
-                    if (!titleError && !courseError && !dateError && !isSaving) {
+                    if (
+                        !titleError &&
+                        !courseError &&
+                        !dateError &&
+                        !isSaving
+                    ) {
 
                         isSaving = true
 
@@ -159,6 +286,7 @@ fun AddTaskScreen(onBack: () -> Unit) {
                             "course" to course.trim(),
                             "description" to description.trim(),
                             "dueDate" to dueDate,
+                            "dueTime" to dueTime,
                             "priority" to priority,
                             "status" to status,
                             "ownerId" to user.uid
@@ -167,6 +295,7 @@ fun AddTaskScreen(onBack: () -> Unit) {
                         db.collection("tasks")
                             .add(task)
                             .addOnSuccessListener {
+
                                 isSaving = false
 
                                 Toast.makeText(
@@ -178,6 +307,7 @@ fun AddTaskScreen(onBack: () -> Unit) {
                                 onBack()
                             }
                             .addOnFailureListener { e ->
+
                                 isSaving = false
 
                                 Toast.makeText(
@@ -202,6 +332,7 @@ fun AddTaskScreen(onBack: () -> Unit) {
                     containerColor = Primary
                 )
             ) {
+
                 Text(
                     if (isSaving) "Saving..." else "Save Task",
                     fontSize = 16.sp,
