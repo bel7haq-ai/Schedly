@@ -1,5 +1,7 @@
+
 package com.example.schedly
 
+import android.app.TimePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -44,6 +46,9 @@ import androidx.compose.ui.unit.sp
 import com.example.schedly.ui.theme.*
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +61,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
     var course by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
+    var dueTime by remember { mutableStateOf("") }
     var priority by remember { mutableStateOf("Medium") }
     var status by remember { mutableStateOf("Not Started") }
 
@@ -72,8 +78,30 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
 
     val datePickerState = rememberDatePickerState()
 
+    val calendar = Calendar.getInstance()
+
+    val timePickerDialog = TimePickerDialog(
+        context,
+        { _, hourOfDay, minute ->
+
+            val selectedTime = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, hourOfDay)
+                set(Calendar.MINUTE, minute)
+            }
+
+            dueTime = SimpleDateFormat(
+                "hh:mm a",
+                Locale.US
+            ).format(selectedTime.time)
+        },
+        calendar.get(Calendar.HOUR_OF_DAY),
+        calendar.get(Calendar.MINUTE),
+        false
+    )
+
     // Load Task Data
     LaunchedEffect(taskId) {
+
         loading = true
         taskNotFound = false
 
@@ -81,6 +109,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
             .addOnSuccessListener { doc ->
 
                 if (doc.exists()) {
+
                     val task = doc.toObject(Task::class.java)
 
                     if (task != null) {
@@ -88,6 +117,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         course = task.course
                         description = task.description
                         dueDate = task.dueDate
+                        dueTime = task.dueTime
                         priority = task.priority
                         status = task.status
                     } else {
@@ -101,6 +131,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 loading = false
             }
             .addOnFailureListener { e ->
+
                 loading = false
                 taskNotFound = true
 
@@ -151,12 +182,15 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
             ScreenHeader("Task Detail", onBack)
 
             if (loading) {
+
                 CenterMessage("Loading...")
 
             } else if (taskNotFound) {
+
                 CenterMessage("Task not found or could not be loaded.")
 
             } else {
+
                 RoundTextField(
                     title,
                     {
@@ -172,6 +206,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 }
 
                 DetailRow("Status:") {
+
                     DropdownPill(
                         status,
                         listOf("Not Started", "In Progress", "Completed"),
@@ -184,6 +219,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 }
 
                 DetailRow("Priority:") {
+
                     DropdownPill(
                         priority,
                         listOf("High", "Medium", "Low"),
@@ -195,9 +231,13 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                     }
                 }
 
+                // Due Date
                 DetailRow("Due Date:") {
+
                     OutlinedButton(
-                        onClick = { showDatePicker = true },
+                        onClick = {
+                            showDatePicker = true
+                        },
                         modifier = Modifier.width(180.dp),
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, BorderGray),
@@ -205,7 +245,31 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                             containerColor = Color.White
                         )
                     ) {
-                        Text(dueDate, color = TextDark)
+                        Text(
+                            dueDate.ifEmpty { "Pick a date" },
+                            color = TextDark
+                        )
+                    }
+                }
+
+                // Due Time
+                DetailRow("Due Time:") {
+
+                    OutlinedButton(
+                        onClick = {
+                            timePickerDialog.show()
+                        },
+                        modifier = Modifier.width(180.dp),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, BorderGray),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.White
+                        )
+                    ) {
+                        Text(
+                            dueTime.ifEmpty { "Pick a time" },
+                            color = TextDark
+                        )
                     }
                 }
 
@@ -249,6 +313,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                                     "course" to course.trim(),
                                     "description" to description.trim(),
                                     "dueDate" to dueDate,
+                                    "dueTime" to dueTime,
                                     "priority" to priority,
                                     "status" to status
                                 )
@@ -284,6 +349,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         containerColor = Primary
                     )
                 ) {
+
                     Text(
                         if (updating) "Updating..." else "Update Task",
                         fontSize = 16.sp,
@@ -293,7 +359,9 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
 
                 // Delete Task Button
                 OutlinedButton(
-                    onClick = { showDeleteDialog = true },
+                    onClick = {
+                        showDeleteDialog = true
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(15.dp),
@@ -304,6 +372,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         contentColor = ErrorRed
                     )
                 ) {
+
                     Text(
                         "Delete Task",
                         fontSize = 16.sp,
@@ -322,26 +391,32 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 showDatePicker = false
             },
             confirmButton = {
-                TextButton(onClick = {
 
-                    datePickerState.selectedDateMillis?.let {
-                        dueDate = formatDate(it)
+                TextButton(
+                    onClick = {
+
+                        datePickerState.selectedDateMillis?.let {
+                            dueDate = formatDate(it)
+                        }
+
+                        showDatePicker = false
                     }
-
-                    showDatePicker = false
-
-                }) {
+                ) {
                     Text("OK", color = Primary)
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showDatePicker = false
-                }) {
+
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                    }
+                ) {
                     Text("Cancel", color = TextGray)
                 }
             }
         ) {
+
             DatePicker(
                 state = datePickerState,
                 colors = DatePickerDefaults.colors(
@@ -393,7 +468,6 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                                     ).show()
 
                                     onBack()
-
                                 }
                                 .addOnFailureListener {
 
@@ -408,6 +482,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                         }
                     }
                 ) {
+
                     Text(
                         if (deleting) "Deleting..." else "Delete",
                         color = ErrorRed
@@ -415,6 +490,7 @@ fun TaskDetailsScreen(taskId: String, onBack: () -> Unit) {
                 }
             },
             dismissButton = {
+
                 TextButton(
                     enabled = !deleting,
                     onClick = {
@@ -433,11 +509,13 @@ fun DetailRow(
     label: String,
     content: @Composable () -> Unit
 ) {
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
+
         Text(
             label,
             color = Color(0xFF3A463E),
