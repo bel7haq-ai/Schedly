@@ -246,8 +246,19 @@ fun NextTaskCard(task: Task?, onTaskClick: (String) -> Unit) {
                 )
                 Text(task.title, color = TextDark, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(task.course, color = Color(0xFF4A3A73), fontSize = 14.sp)
-                Text("Due ${task.dueDate}", color = TextDark, fontSize = 13.sp)
-            }
+                Text(
+                    "Due ${task.dueDate}",
+                    color = TextDark,
+                    fontSize = 13.sp
+                )
+
+                if (task.dueTime.isNotBlank()) {
+                    Text(
+                        "Due Time: ${task.dueTime}",
+                        color = TextDark,
+                        fontSize = 13.sp
+                    )
+                }            }
         }
     }
 }
