@@ -1,3 +1,4 @@
+
 package com.example.schedly
 
 import android.util.Log
@@ -51,21 +52,33 @@ fun TasksScreen(
     onAddClick: () -> Unit,
     onTaskClick: (String) -> Unit
 ) {
+
     val db = Firebase.firestore
     val user = FirebaseAuth.getInstance().currentUser
 
     val tasks by remember(user?.uid) {
+
         if (user == null) {
+
             kotlinx.coroutines.flow.flowOf(emptyList<Task>())
+
         } else {
+
             db.collection("tasks")
                 .whereEqualTo("ownerId", user.uid)
                 .dataObjects<Task>()
                 .catch { e ->
-                    Log.e("Schedly", "Failed to load tasks", e)
+
+                    Log.e(
+                        "Schedly",
+                        "Failed to load tasks",
+                        e
+                    )
+
                     emit(emptyList())
                 }
         }
+
     }.collectAsState(initial = emptyList())
 
     var selectedFilter by remember {
@@ -73,6 +86,7 @@ fun TasksScreen(
     }
 
     val shownTasks = when (selectedFilter) {
+
         "Pending" -> tasks.filter {
             it.status != "Completed"
         }
@@ -82,6 +96,7 @@ fun TasksScreen(
         }
 
         else -> tasks
+
     }.sortedBy { it.dueDate }
 
     val cardColors = listOf(
@@ -134,6 +149,7 @@ fun TasksScreen(
                         containerColor = Primary
                     )
                 ) {
+
                     Text(
                         "+ Add Task",
                         fontWeight = FontWeight.SemiBold
@@ -144,7 +160,12 @@ fun TasksScreen(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("All", "Pending", "Completed").forEach { filter ->
+
+                listOf(
+                    "All",
+                    "Pending",
+                    "Completed"
+                ).forEach { filter ->
 
                     FilterButton(
                         text = filter,
@@ -157,7 +178,9 @@ fun TasksScreen(
 
             if (user == null) {
 
-                CenterMessage("Please sign in to view your tasks.")
+                CenterMessage(
+                    "Please sign in to view your tasks."
+                )
 
             } else if (shownTasks.isEmpty()) {
 
@@ -179,6 +202,7 @@ fun TasksScreen(
                             cardColor = cardColors[index % cardColors.size],
                             dotColor = dotColors[index % dotColors.size]
                         ) {
+
                             onTaskClick(task.id)
                         }
                     }
@@ -194,6 +218,7 @@ fun FilterButton(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(50),
@@ -206,6 +231,7 @@ fun FilterButton(
             contentColor = if (selected) Color.White else TextDark
         )
     ) {
+
         Text(
             text,
             fontSize = 13.sp,
@@ -318,11 +344,37 @@ fun TimelineTaskCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
-                    "Due ${task.dueDate}",
-                    color = Color(0xFF3A463E),
-                    fontSize = 12.sp
-                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+
+                    Text(
+                        "Due ${task.dueDate}",
+                        color = Color(0xFF3A463E),
+                        fontSize = 12.sp
+                    )
+
+                    if (task.dueTime.isNotEmpty()) {
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+
+                            Text(
+                                "◷",
+                                color = Color(0xFF3A463E),
+                                fontSize = 12.sp
+                            )
+
+                            Text(
+                                task.dueTime,
+                                color = Color(0xFF3A463E),
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
 
                 Text(
                     task.status,
