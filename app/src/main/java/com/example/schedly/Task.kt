@@ -8,6 +8,7 @@ data class Task(
     val course: String = "",
     val description: String = "",
     val dueDate: String = "",
+    val dueTime: String = "",
     val priority: String = "Medium",
     val status: String = "Not Started",
     val ownerId: String = ""
