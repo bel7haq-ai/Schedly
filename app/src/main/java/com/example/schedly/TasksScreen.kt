@@ -1,9 +1,9 @@
-
 package com.example.schedly
 
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +45,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.dataObjects
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun TasksScreen(
@@ -52,60 +56,39 @@ fun TasksScreen(
     onAddClick: () -> Unit,
     onTaskClick: (String) -> Unit
 ) {
-
     val db = Firebase.firestore
     val user = FirebaseAuth.getInstance().currentUser
 
     val tasks by remember(user?.uid) {
-
         if (user == null) {
-
-            kotlinx.coroutines.flow.flowOf(emptyList<Task>())
-
+            flowOf(emptyList<Task>())
         } else {
-
             db.collection("tasks")
                 .whereEqualTo("ownerId", user.uid)
                 .dataObjects<Task>()
                 .catch { e ->
-
-                    Log.e(
-                        "Schedly",
-                        "Failed to load tasks",
-                        e
-                    )
-
+                    Log.e("Schedly", "Failed to load tasks", e)
                     emit(emptyList())
                 }
         }
-
     }.collectAsState(initial = emptyList())
 
-    var selectedFilter by remember {
-        mutableStateOf("All")
-    }
+    var selectedFilter by remember { mutableStateOf("All") }
+    var searchText by remember { mutableStateOf("") }
+
+    val today = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date())
 
     val shownTasks = when (selectedFilter) {
-
-        "Pending" -> tasks.filter {
-            it.status != "Completed"
-        }
-
-        "Completed" -> tasks.filter {
-            it.status == "Completed"
-        }
-
+        "Pending" -> tasks.filter { it.status != "Completed" }
+        "Completed" -> tasks.filter { it.status == "Completed" }
         else -> tasks
-
+    }.filter {
+        searchText.isBlank() ||
+                it.title.contains(searchText.trim(), ignoreCase = true) ||
+                it.course.contains(searchText.trim(), ignoreCase = true)
     }.sortedBy { it.dueDate }
 
-    val cardColors = listOf(
-        CardPink,
-        CardGreen,
-        CardPurple,
-        CardYellow
-    )
-
+    val cardColors = listOf(CardPink, CardGreen, CardPurple, CardYellow)
     val dotColors = listOf(
         Color(0xFFC2414F),
         Primary,
@@ -114,59 +97,44 @@ fun TasksScreen(
     )
 
     Scaffold { padding ->
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Background)
                 .padding(padding)
-                .padding(
-                    horizontal = 20.dp,
-                    vertical = 16.dp
-                ),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
             ScreenHeader("My Tasks", onBack)
+
+            RoundTextField(
+                searchText,
+                { searchText = it },
+                "Search by title or course"
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Text(
                     "${shownTasks.size} tasks",
                     color = TextDark,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Button(
                     onClick = onAddClick,
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Primary
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = Primary)
                 ) {
-
-                    Text(
-                        "+ Add Task",
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Text("+ Add Task", fontWeight = FontWeight.SemiBold)
                 }
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-
-                listOf(
-                    "All",
-                    "Pending",
-                    "Completed"
-                ).forEach { filter ->
-
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All", "Pending", "Completed").forEach { filter ->
                     FilterButton(
                         text = filter,
                         selected = selectedFilter == filter
@@ -177,32 +145,29 @@ fun TasksScreen(
             }
 
             if (user == null) {
-
-                CenterMessage(
-                    "Please sign in to view your tasks."
-                )
-
+                CenterMessage("Please sign in to view your tasks.")
             } else if (shownTasks.isEmpty()) {
-
-                CenterMessage(
-                    "No tasks here yet. Tap Add Task to create one."
-                )
-
+                if (searchText.isNotBlank()) {
+                    CenterMessage("No tasks match your search.")
+                } else {
+                    CenterMessage("No tasks here yet. Tap Add Task to create one.")
+                }
             } else {
-
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-
                     itemsIndexed(shownTasks) { index, task ->
+                        val overdue = task.status != "Completed" &&
+                                task.dueDate.isNotEmpty() &&
+                                task.dueDate < today
 
                         TimelineTaskCard(
                             task = task,
                             cardColor = cardColors[index % cardColors.size],
-                            dotColor = dotColors[index % dotColors.size]
+                            dotColor = dotColors[index % dotColors.size],
+                            overdue = overdue
                         ) {
-
                             onTaskClick(task.id)
                         }
                     }
@@ -218,25 +183,16 @@ fun FilterButton(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        border = BorderStroke(
-            1.dp,
-            if (selected) TextDark else BorderGray
-        ),
+        border = BorderStroke(1.dp, if (selected) TextDark else BorderGray),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (selected) TextDark else Color.White,
             contentColor = if (selected) Color.White else TextDark
         )
     ) {
-
-        Text(
-            text,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -245,15 +201,11 @@ fun TimelineTaskCard(
     task: Task,
     cardColor: Color,
     dotColor: Color,
+    overdue: Boolean,
     onClick: () -> Unit
 ) {
-
     val parts = task.dueDate.split("/")
-
-    val day = parts.getOrNull(2)
-        ?.toIntOrNull()
-        ?.toString() ?: ""
-
+    val day = parts.getOrNull(2)?.toIntOrNull()?.toString() ?: ""
     val month = monthName(parts.getOrNull(1))
 
     Row(
@@ -262,7 +214,6 @@ fun TimelineTaskCard(
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-
         Column(
             modifier = Modifier
                 .width(48.dp)
@@ -271,26 +222,22 @@ fun TimelineTaskCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-
             Text(
                 day,
-                color = TextDark,
+                color = if (overdue) ErrorRed else TextDark,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
-
             Text(
                 month,
-                color = TextGray,
+                color = if (overdue) ErrorRed else TextGray,
                 fontSize = 12.sp
             )
-
             Box(
                 modifier = Modifier
                     .size(10.dp)
-                    .background(dotColor, CircleShape)
+                    .background(if (overdue) ErrorRed else dotColor, CircleShape)
             )
-
             Box(
                 modifier = Modifier
                     .width(2.dp)
@@ -303,27 +250,26 @@ fun TimelineTaskCard(
             modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(16.dp))
-                .background(cardColor)
+                .background(if (overdue) HighBg else cardColor)
+                .border(
+                    width = if (overdue) 1.5.dp else 0.dp,
+                    color = if (overdue) ErrorRed else Color.Transparent,
+                    shape = RoundedCornerShape(16.dp)
+                )
                 .clickable { onClick() }
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 14.dp
-                ),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-
                 Text(
                     task.course,
                     color = TextDark,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Text(
                     task.priority,
                     color = priorityColor(task.priority),
@@ -332,64 +278,30 @@ fun TimelineTaskCard(
                 )
             }
 
-            Text(
-                task.title,
-                color = Color(0xFF2A352D),
-                fontSize = 14.sp
-            )
+            Text(task.title, color = Color(0xFF2A352D), fontSize = 14.sp)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-
-                    Text(
-                        "Due ${task.dueDate}",
-                        color = Color(0xFF3A463E),
-                        fontSize = 12.sp
-                    )
-
-                    if (task.dueTime.isNotEmpty()) {
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-
-                            Text(
-                                "◷",
-                                color = Color(0xFF3A463E),
-                                fontSize = 12.sp
-                            )
-
-                            Text(
-                                task.dueTime,
-                                color = Color(0xFF3A463E),
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
-
                 Text(
-                    task.status,
-                    color = TextDark,
+                    "Due ${task.dueDate}",
+                    color = if (overdue) ErrorRed else Color(0xFF3A463E),
+                    fontSize = 12.sp,
+                    fontWeight = if (overdue) FontWeight.Bold else FontWeight.Normal
+                )
+                Text(
+                    if (overdue) "Overdue" else task.status,
+                    color = if (overdue) Color.White else TextDark,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .background(
-                            Color.White.copy(alpha = 0.7f),
+                            if (overdue) ErrorRed else Color.White.copy(alpha = 0.7f),
                             RoundedCornerShape(50)
                         )
-                        .padding(
-                            horizontal = 10.dp,
-                            vertical = 4.dp
-                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
         }
@@ -397,14 +309,10 @@ fun TimelineTaskCard(
 }
 
 fun monthName(number: String?): String {
-
     val months = listOf(
-        "Jan", "Feb", "Mar", "Apr",
-        "May", "Jun", "Jul", "Aug",
-        "Sep", "Oct", "Nov", "Dec"
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
     )
-
     val index = number?.toIntOrNull() ?: return ""
-
     return months.getOrNull(index - 1) ?: ""
 }
