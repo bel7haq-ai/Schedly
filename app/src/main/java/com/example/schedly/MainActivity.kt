@@ -31,7 +31,19 @@ class MainActivity : ComponentActivity() {
                             onAddClick = { navController.navigate("add") },
                             onSeeAllClick = { navController.navigate("tasks") },
                             onTaskClick = { id -> navController.navigate("details/$id") },
+                            onProfileClick = { navController.navigate("profile") },
                             onSignOut = {
+                                navController.navigate("login") {
+                                    popUpTo("home") { inclusive = true }
+                                }
+                            }
+                        )
+                    }
+                    composable("profile") {
+                        ProfileScreen(
+                            onBack = { navController.popBackStack() },
+                            onSignOut = {
+                                FirebaseAuth.getInstance().signOut()
                                 navController.navigate("login") {
                                     popUpTo("home") { inclusive = true }
                                 }
