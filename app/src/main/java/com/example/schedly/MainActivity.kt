@@ -1,4 +1,3 @@
-
 package com.example.schedly
 
 import android.os.Bundle
@@ -8,7 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -18,10 +16,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.schedly.ui.theme.SchedlyTheme
-import com.example.schedly.ui.theme.Background
-import com.example.schedly.ui.theme.Primary
-import com.example.schedly.ui.theme.PrimaryLight
-import com.example.schedly.ui.theme.TextGray
 import com.google.firebase.auth.FirebaseAuth
 
 private data class BottomNavItem(
@@ -60,14 +54,10 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     bottomBar = {
                         if (showBottomBar) {
-                            NavigationBar(
-                                containerColor = Background,
-                                contentColor = Primary
-                            ) {
+                            NavigationBar {
                                 navItems.forEach { item ->
                                     NavigationBarItem(
                                         selected = currentRoute == item.route,
-
                                         onClick = {
                                             if (currentRoute != item.route) {
                                                 navController.navigate(item.route) {
@@ -79,27 +69,12 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                         },
-
                                         icon = {
-                                            Text(
-                                                text = item.symbol,
-                                                color = if (
-                                                    currentRoute == item.route
-                                                ) Primary else TextGray
-                                            )
+                                            Text(item.symbol)
                                         },
-
                                         label = {
                                             Text(item.label)
-                                        },
-
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = Primary,
-                                            selectedTextColor = Primary,
-                                            indicatorColor = PrimaryLight,
-                                            unselectedIconColor = TextGray,
-                                            unselectedTextColor = TextGray
-                                        )
+                                        }
                                     )
                                 }
                             }
@@ -130,19 +105,15 @@ class MainActivity : ComponentActivity() {
                                 onAddClick = {
                                     navController.navigate("add")
                                 },
-
                                 onSeeAllClick = {
                                     navController.navigate("tasks")
                                 },
-
                                 onTaskClick = { id ->
                                     navController.navigate("details/$id")
                                 },
-
                                 onProfileClick = {
                                     navController.navigate("profile")
                                 },
-
                                 onSignOut = {
                                     navController.navigate("login") {
                                         popUpTo("home") {
@@ -158,11 +129,9 @@ class MainActivity : ComponentActivity() {
                                 onBack = {
                                     navController.popBackStack()
                                 },
-
                                 onAddClick = {
                                     navController.navigate("add")
                                 },
-
                                 onTaskClick = { id ->
                                     navController.navigate("details/$id")
                                 }
@@ -174,7 +143,6 @@ class MainActivity : ComponentActivity() {
                                 onBack = {
                                     navController.popBackStack()
                                 },
-
                                 onSignOut = {
                                     FirebaseAuth.getInstance().signOut()
 
