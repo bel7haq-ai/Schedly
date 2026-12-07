@@ -48,6 +48,7 @@ fun HomeScreen(
     onAddClick: () -> Unit,
     onSeeAllClick: () -> Unit,
     onTaskClick: (String) -> Unit,
+    onProfileClick: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val auth = FirebaseAuth.getInstance()
@@ -110,7 +111,8 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(PrimaryLight, CircleShape),
+                        .background(PrimaryLight, CircleShape)
+                        .clickable { onProfileClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -121,7 +123,9 @@ fun HomeScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f).clickable { onProfileClick() }
+                ) {
                     Text("Hello, $userName!", color = TextDark, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Let's get your tasks done today", color = TextGray, fontSize = 13.sp)
                 }
